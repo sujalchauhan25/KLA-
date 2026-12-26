@@ -1,0 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.1
+numpy
+scipy
+scikit-image
+pillow
+gradio>=4.0
+huggingface_hub

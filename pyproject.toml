@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kla-restore"
+version = "0.1.0"
+description = "Speckle denoising + 2x super-resolution with a geometry-correct NAFNet U-Net"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = ["torch>=2.1", "numpy", "scipy", "scikit-image", "pyyaml", "matplotlib"]
+
+[project.optional-dependencies]
+demo = ["gradio>=4.0", "huggingface_hub", "pillow"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["kla_restore"]

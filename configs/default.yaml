@@ -1,0 +1,40 @@
+# Training configuration. Override any key from the command line:  --set batch_size=16 time_budget_h=4
+run_name: nafsr_warp
+quick_run: false          # true = small subset and 3 epochs: checks the pipeline in minutes
+allow_cpu: false
+
+# split (identical to the study notebooks, so test scores are comparable)
+split: [0.8, 0.1, 0.1]
+split_seed: 2026
+
+# degradation: noisy = zoom(clean * gamma speckle, 0.5, order=3)
+synthetic_ratio: 0.5      # share of training samples with freshly generated noise
+speckle_std: [0.16, 0.217]  # gamma speckle std at 256 px (per image)
+auto_calibrate: true      # re-measure speckle_std on the training split (5th-95th percentile)
+input_clip: [-0.1, 2.0]
+
+# model
+arch: warp                # warp (recommended) | two | plain
+width: 48
+enc_blks: [2, 2, 4]
+mid_blks: 8
+dec_blks: [2, 2, 2]
+
+# training
+batch_size: 32            # 16 if out of memory
+lr: 0.001
+lr_min: 0.000001
+betas: [0.9, 0.9]
+weight_decay: 0.0
+warmup_epochs: 3
+ema_decay: 0.999
+time_budget_h: 8.0        # number of epochs is chosen to fit this
+min_epochs: 30
+max_epochs: 300
+channels_last: true
+resume_from: null         # path to last.pth from an earlier run
+
+# loss
+w_l1: 1.0
+w_ssim: 1.0
+w_aux: 0.5                # arch 'two' only
