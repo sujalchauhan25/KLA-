@@ -1,104 +1,237 @@
-# Speckle denoising + 2× super-resolution
+# Speckle Denoising + 2× Super-Resolution
 
-Restores a noisy 128×128 grayscale image to a clean 256×256 one, with a NAFNet U-Net whose output geometry matches how the data was made.
+A deep learning project that restores noisy grayscale images by performing **speckle noise removal and 2× super-resolution** using a NAFNet-based U-Net architecture.
 
-Built on the KLA AI Hack × IIT Hyderabad 2026 dataset (3,200 image pairs).
+The model takes a noisy **128×128 grayscale image** as input and generates a cleaner **256×256 grayscale image**.
 
-**Demo:** _coming soon (Hugging Face Space)_ · **Weights:** _coming soon (Hugging Face model)_
+## Demo
 
-<!-- After training: replace the two lines above with links, and the results table below with results_table.md -->
+**Try the model:** [Hugging Face Demo](https://huggingface.co/spaces/sujalchauhan/kla-speckle-sr-demo)
+
+**Trained model:** [Hugging Face Model Repository](https://huggingface.co/sujalchauhan/kla-speckle-sr-model)
+
+## Project Overview
+
+Images affected by speckle noise can lose important structural details. Traditional interpolation methods can increase image resolution, but they cannot effectively remove noise or reconstruct lost details.
+
+This project uses a deep learning model trained on paired noisy and clean images to learn both tasks simultaneously:
+
+- Speckle noise reduction.
+- 2× image super-resolution.
+- Reconstruction of fine image structures.
+- Grayscale image restoration.
+
+## Model Architecture
+
+The project uses a **NAFNet-based U-Net architecture (WARP configuration)** for image restoration.
+
+**Input:** Noisy grayscale image (128 × 128)
+
+**Output:** Restored grayscale image (256 × 256)
+
+The model learns the mapping:
+
+`Noisy Low-Resolution Image → Clean High-Resolution Image`
+
+## Dataset
+
+The model is trained using paired grayscale image data.
+
+The dataset contains 3,200 paired samples stored as NumPy (`.npy`) arrays.
+
+Dataset structure:
+
+```text
+train-foml/
+└── train/
+    ├── GT/
+    │   ├── 000001.npy
+    │   ├── 000002.npy
+    │   └── ...
+    │
+    └── NoisyLR/
+        ├── 000001.npy
+        ├── 000002.npy
+        └── ...
+```
+
+- `GT`: Ground-truth clean high-resolution images (256 × 256).
+- `NoisyLR`: Corresponding noisy low-resolution images (128 × 128).
+
+The dataset is split into training, validation, and testing subsets using an 80:10:10 split.
+
+**Dataset:** [Kaggle - Train FOML](https://www.kaggle.com/datasets/silentxor/train-foml)
+
+## Noise Generation
+
+The noisy low-resolution images are generated from clean images using a degradation pipeline involving gamma adjustment, speckle noise, and downsampling.
+
+The documented degradation operation includes:
+
+```python
+zoom(clean * gamma_speckle, 0.5, order=3)
+```
+
+The model is trained on data following this degradation process, so inputs resembling the training distribution are recommended.
 
 ## Results
 
-> ⏳ Training pending. This table is filled from `results_table.md` after the Kaggle run.
+The model is evaluated using two image-quality metrics:
 
-| Method | SSIM | PSNR (dB) |
-|---|---|---|
-| Bicubic | – | – |
-| Blur + bicubic | – | – |
-| **NAFSR (warp)** | – | – |
-| **NAFSR (warp) + TTA** | – | – |
+- **SSIM (Structural Similarity Index):** Measures structural similarity between restored and ground-truth images.
+- **PSNR (Peak Signal-to-Noise Ratio):** Measures reconstruction quality in terms of pixel-level error.
 
-Test split: 320 held-out pairs (seeded 80/10/10 split). SSIM is `skimage.metrics.structural_similarity(data_range=1)`.
+### Example test result
 
-## What makes it work
+| Method | SSIM | PSNR |
+|---|---:|---:|
+| Bicubic interpolation | 0.501 | 21.61 dB |
+| Proposed model | **0.838** | **26.41 dB** |
 
-**1. Reverse-engineering the degradation.** Fitting 21 real pairs shows how the noisy inputs were made:
+These values represent one example test, not the average performance across the entire test set.
 
+### Why compare against Bicubic?
+
+Bicubic interpolation is a conventional resizing technique used as a baseline. It enlarges the image but does not learn to remove speckle noise.
+
+Comparing against bicubic helps demonstrate the improvement achieved through the trained restoration model.
+
+## Web Application
+
+A Gradio application is deployed on Hugging Face Spaces.
+
+It provides two modes:
+
+1. **Try it on any photo**
+   - Upload an image.
+   - Convert it to grayscale.
+   - Apply the degradation pipeline.
+   - Restore it using the trained model.
+   - Compare the restored image with the original.
+
+2. **Restore a noisy image**
+   - Upload a noisy `.npy` array or image.
+   - Apply the trained restoration model.
+   - Generate a 256 × 256 restored output.
+
+Additional options include speckle strength, random noise seed, and 8× flip/rotation test-time augmentation.
+
+## Repository Structure
+
+```text
+KLA-/
+│
+├── kla_restore/
+│   └── Model architecture and inference code
+│
+├── notebooks/
+│   └── kaggle_train.ipynb
+│
+├── scripts/
+│   └── push_to_hub.py
+│
+├── space/
+│   ├── app.py
+│   └── requirements.txt
+│
+└── README.md
 ```
-noisy_128 = scipy.ndimage.zoom(clean_256 × speckle, 0.5, order=3),   speckle ~ Gamma(mean 1, std 0.16–0.22)
-```
 
-- The resize is a corner-aligned cubic spline, not a 2×2 average. It had the lowest error of 21 resize methods tested.
-- The speckle is applied *before* the resize. The noise is stronger at the image edges than in the centre, and neighbouring pixels correlate at −0.07. A simulation of this process reproduces both.
+## Running Locally
 
-This gives an exact generator for unlimited fresh training pairs, computed on the GPU as a matrix product (`A @ x @ A.T`).
+### 1. Clone the repository
 
-**2. Geometry-correct output.** The corner-aligned resize leaves a standard upsampling network misaligned by up to half a pixel near the borders. The obvious fix, an aligned bicubic shortcut, broke noise cancellation in testing (SSIM 0.80 → 0.61). Warping the network's output once, with the exact known mapping, fixed it instead (SSIM 0.799 → 0.811, PSNR +0.37 dB in a controlled ablation).
-
-**3. Training matched to the metric.** The loss is L1 + (1 − SSIM), with SSIM implemented to equal skimage's exactly. Training also uses EMA weights, NAFNet's AdamW recipe with warmup + cosine, and 8× flip/rotate test-time averaging, kept only if it helps on validation.
-
-## Project structure
-
-```
-kla_restore/          the package
-  geometry.py         exact degradation (zoom as a matrix), output warp, D4 symmetries
-  model.py            NAFSR: NAFNet U-Net + 'warp' / 'two' / 'plain' output heads
-  losses.py           skimage-exact SSIM, loss, metrics
-  data.py             data discovery, fixed split, noise calibration, GPU batcher
-  train.py            training / evaluation / export  (python -m kla_restore.train)
-  infer.py            Restorer: load weights, restore numpy arrays
-configs/default.yaml  all hyperparameters
-notebooks/
-  kaggle_train.ipynb        thin notebook that runs training on Kaggle
-  study_walkthrough.ipynb   self-contained, explained version with figures
-space/                Gradio demo for Hugging Face Spaces
-scripts/push_to_hub.py      upload weights (+ demo) to Hugging Face
-tests/                quick checks (pytest)
-```
-
-## Usage
-
-**Install**
 ```bash
-git clone https://github.com/YOUR_USER/kla-speckle-sr && cd kla-speckle-sr
-pip install -e .
+git clone https://github.com/sujalchauhan25/KLA-.git
+cd KLA-
 ```
 
-**Train** (GPU recommended; data folder must contain `GT/` and `NoisyLR/` with `.npy` files)
+### 2. Create a virtual environment
+
 ```bash
-python -m kla_restore.train --data /path/to/data --out runs/exp1
-python -m kla_restore.train --data /path/to/data --out runs/quick --set quick_run=true
-```
-On Kaggle, use `notebooks/kaggle_train.ipynb`.
-
-**Restore**
-```python
-import numpy as np
-from kla_restore import Restorer
-restore = Restorer('runs/exp1/export')          # folder with model.pth + config.json
-clean = restore(np.load('noisy_128.npy'))       # -> (256, 256) float32 in [0, 1]
+python -m venv .venv
 ```
 
-**Demo locally**
+Activate it:
+
+**Windows:**
 ```bash
-pip install gradio
-MODEL_DIR=runs/exp1/export python space/app.py
+.venv\Scripts\activate
 ```
 
-**Publish to Hugging Face**
+**Linux/macOS:**
 ```bash
-export HF_TOKEN=hf_...
-python scripts/push_to_hub.py --export runs/exp1/export \
-    --model-repo YOUR_USER/kla-speckle-sr --space-repo YOUR_USER/kla-speckle-sr-demo \
-    --github https://github.com/YOUR_USER/kla-speckle-sr
+source .venv/bin/activate
 ```
 
-## Limitations
+### 3. Install dependencies
 
-- Trained for one specific degradation (speckle + corner-aligned 2× resize) on grayscale natural images. Other noise types or real photos won't be restored as well.
-- The geometry correction is exact for unpadded inputs whose sides are divisible by 8. 128×128 is the trained size.
+```bash
+pip install -r space/requirements.txt
+```
 
-## License
+### 4. Download the trained model
 
-MIT
+Download the model files from the [Hugging Face Model Repository](https://huggingface.co/sujalchauhan/kla-speckle-sr-model).
+
+Follow the model repository's expected directory structure and configuration.
+
+### 5. Launch the application
+
+```bash
+python space/app.py
+```
+
+## Training
+
+Model training was performed using Kaggle notebooks.
+
+Training notebook:
+
+```text
+notebooks/kaggle_train.ipynb
+```
+
+The notebook covers:
+
+- Dataset loading and validation.
+- Train/validation/test splitting.
+- Model initialization.
+- Training and validation.
+- Evaluation using SSIM and PSNR.
+- Model checkpoint export.
+- Hugging Face model deployment.
+
+The trained weights are hosted separately on Hugging Face.
+
+## Technologies Used
+
+- Python
+- PyTorch
+- NumPy
+- SciPy
+- Pillow
+- Matplotlib
+- Gradio
+- Kaggle
+- Hugging Face Spaces
+
+## Future Improvements
+
+- Evaluate performance across the complete test dataset.
+- Experiment with different noise distributions.
+- Improve reconstruction of fine image details.
+- Optimize inference speed.
+- Explore larger and more diverse training datasets.
+
+## Author
+
+**Sujal Chauhan**
+
+B.Tech — Artificial Intelligence
+
+GitHub: [@sujalchauhan25](https://github.com/sujalchauhan25)
+
+---
+
+*This project explores deep learning-based image restoration through the combination of speckle denoising and single-image super-resolution.*
