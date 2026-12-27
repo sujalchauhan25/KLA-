@@ -38,7 +38,6 @@ def _model_dir():
 
 
 RESTORER = Restorer(_model_dir(), device='cpu')
-torch.set_num_threads(max(1, os.cpu_count() or 1))
 
 
 def _to_gray01(img: Image.Image) -> np.ndarray:
