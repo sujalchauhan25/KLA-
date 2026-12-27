@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import tempfile
+import spaces
 
 import gradio as gr
 import numpy as np
@@ -54,7 +55,7 @@ def _npy_file(a):
     np.save(f, a.astype(np.float32)); f.close()
     return f.name
 
-
+@spaces.GPU(duration=60)
 def restore_upload(npy_file, image, tta):
     if npy_file is not None:
         noisy = np.load(npy_file if isinstance(npy_file, str) else npy_file.name).astype(np.float32)
@@ -70,7 +71,7 @@ def restore_upload(npy_file, image, tta):
     bic = up_true(torch.from_numpy(noisy)[None, None]).clamp(0, 1)[0, 0].numpy()
     return _show(noisy), _show(bic), _show(out), _npy_file(out)
 
-
+@spaces.GPU(duration=60)
 def simulate(image, std, tta, seed):
     if image is None:
         raise gr.Error("Upload a photo.")
