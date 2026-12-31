@@ -8,7 +8,13 @@ import json
 import os
 import sys
 import tempfile
-import spaces
+
+try:                                   # Hugging Face ZeroGPU; a no-op when run locally
+    import spaces
+    gpu = spaces.GPU(duration=60)
+except ImportError:
+    def gpu(fn):
+        return fn
 
 import gradio as gr
 import numpy as np
@@ -54,7 +60,7 @@ def _npy_file(a):
     np.save(f, a.astype(np.float32)); f.close()
     return f.name
 
-@spaces.GPU(duration=60)
+@gpu
 def restore_upload(npy_file, image, tta):
     if npy_file is not None:
         noisy = np.load(npy_file if isinstance(npy_file, str) else npy_file.name).astype(np.float32)
@@ -70,7 +76,7 @@ def restore_upload(npy_file, image, tta):
     bic = up_true(torch.from_numpy(noisy)[None, None]).clamp(0, 1)[0, 0].numpy()
     return _show(noisy), _show(bic), _show(out), _npy_file(out)
 
-@spaces.GPU(duration=60)
+@gpu
 def simulate(image, std, tta, seed):
     if image is None:
         raise gr.Error("Upload a photo.")
@@ -87,8 +93,8 @@ def simulate(image, std, tta, seed):
     return _show(clean), _show(noisy), _show(bic), _show(out), f"bicubic: {sc(bic)}\nmodel:   {sc(out)}"
 
 
-with gr.Blocks(title="Speckle denoising + 2x super-resolution") as demo:
-    gr.Markdown("# Speckle denoising + 2× super-resolution\n"
+with gr.Blocks(title="GSDRNet: speckle denoising + 2x super-resolution") as demo:
+    gr.Markdown("# GSDRNet: Grayscale Speckle Denoising and Restoration Network\n"
                 "A NAFNet U-Net that turns a noisy 128×128 grayscale image into a clean 256×256 one. "
                 "Inputs should look like the training data: speckle noise, made with "
                 "`zoom(clean × gamma speckle, 0.5, order=3)`.")

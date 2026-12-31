@@ -1,4 +1,8 @@
-"""NAFSR: a NAFNet U-Net for 2x speckle-denoising super-resolution, with geometry-correct output."""
+"""GSDRNet (Grayscale Speckle Denoising and Restoration Network): a NAFNet U-Net for
+2x speckle-denoising super-resolution, with a geometry-correct output warp.
+
+`NAFSR` is the original class name and is kept as an alias so existing weights and notebooks keep working.
+"""
 import torch
 import torch.nn as nn
 
@@ -105,6 +109,9 @@ class NAFSR(nn.Module):
         if self.arch == 'two' and self.training:
             return out, extra
         return out
+
+
+GSDRNet = NAFSR
 
 
 def build_model(cfg: dict) -> NAFSR:

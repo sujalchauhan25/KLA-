@@ -2,8 +2,8 @@
 
     export HF_TOKEN=hf_...            # a token with write access (huggingface.co/settings/tokens)
     python scripts/push_to_hub.py --export /kaggle/working/export \
-        --model-repo YOUR_USER/kla-speckle-sr --space-repo YOUR_USER/kla-speckle-sr-demo \
-        --github https://github.com/YOUR_USER/kla-speckle-sr
+        --model-repo sujalchauhan/kla-speckle-sr-model --space-repo sujalchauhan/kla-speckle-sr-demo \
+        --github https://github.com/sujalchauhan25/KLA-
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ tags: [image-restoration, denoising, super-resolution, speckle, nafnet, pytorch]
 pipeline_tag: image-to-image
 ---
 
-# NAFSR: speckle denoising + 2× super-resolution
+# GSDRNet: Grayscale Speckle Denoising and Restoration Network
 
 A NAFNet U-Net ({results.get('n_params', 0)/1e6:.2f}M parameters, arch `{results.get('config', {}).get('arch', 'warp')}`)
 that restores a noisy 128×128 grayscale image to a clean 256×256 one.
@@ -43,7 +43,7 @@ that restores a noisy 128×128 grayscale image to a clean 256×256 one.
 
 ```python
 from huggingface_hub import snapshot_download
-from kla_restore import Restorer          # pip install git+{github or 'https://github.com/USER/kla-speckle-sr'}
+from kla_restore import Restorer          # pip install git+{github or 'https://github.com/sujalchauhan25/KLA-'}
 restore = Restorer(snapshot_download("{model_repo}"))
 clean_256 = restore(noisy_128)            # numpy float array in, numpy float array out
 ```

@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kla-restore"
+name = "gsdrnet"
 version = "0.1.0"
-description = "Speckle denoising + 2x super-resolution with a geometry-correct NAFNet U-Net"
+description = "GSDRNet: Grayscale Speckle Denoising and Restoration Network (2x super-resolution, geometry-correct NAFNet U-Net)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}

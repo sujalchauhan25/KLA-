@@ -100,7 +100,7 @@ def run(cfg, data_root, out_dir):
     net = build_model(cfg).to(device).to(memory_format=mem)
     model = nn.DataParallel(net) if n_gpus > 1 else net
     n_params = sum(p.numel() for p in net.parameters())
-    _log(f"NAFSR ({cfg['arch']}): {n_params/1e6:.2f}M parameters")
+    _log(f"GSDRNet ({cfg['arch']}): {n_params/1e6:.2f}M parameters")
     lkw = dict(w_l1=cfg['w_l1'], w_ssim=cfg['w_ssim'], w_aux=cfg['w_aux'])
 
     def make_opt():
@@ -310,7 +310,7 @@ def _figures(history, best, test, per_image, run_name, net, device, amp, clip, t
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Train NAFSR for speckle denoising + 2x super-resolution")
+    ap = argparse.ArgumentParser(description="Train GSDRNet for speckle denoising + 2x super-resolution")
     ap.add_argument('--data', required=True, help="folder containing GT/ and NoisyLR/ (searched recursively)")
     ap.add_argument('--out', required=True, help="output folder")
     ap.add_argument('--config', default=None, help="YAML config (default: configs/default.yaml)")
