@@ -6,3 +6,4 @@ scikit-image
 pillow
 gradio>=4.0
 huggingface_hub
+spaces
